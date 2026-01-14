@@ -1,0 +1,334 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col-md-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb" style="background: transparent;">
+                <li class="breadcrumb-item"><a href="{% url 'housing:index' %}" class="text-info">首页</a></li>
+                <li class="breadcrumb-item active text-white" aria-current="page">数据分析</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar for Selection -->
+        <div class="col-md-2 mb-4">
+            <div class="card bg-dark border-secondary shadow-lg h-100">
+                <div class="card-header bg-transparent border-secondary">
+                    <h6 class="text-info mb-0">选择省份</h6>
+                </div>
+                <div class="list-group list-group-flush overflow-auto" style="max-height: 800px;" id="provinceList">
+                    {% for p in provinces %}
+                    <a href="?province={{ p }}" class="list-group-item list-group-item-action bg-dark text-white border-secondary {% if p == current_province %}active{% endif %}">
+                        {{ p }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Content -->
+        <div class="col-md-10">
+            <!-- Top Row: Map (Centered) -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card bg-dark border-secondary shadow-lg">
+                        <div class="card-header bg-transparent border-secondary">
+                            <h5 class="text-info mb-0"><i class="fas fa-map-marked-alt me-2"></i>{{ current_province }}房源分布概览</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <div id="analysisMap" style="width: 100%; height: 600px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Row: Charts -->
+            <div class="row mb-4">
+                <!-- Left: City Average Prices -->
+                <div class="col-md-6">
+                    <div class="card bg-dark border-secondary shadow-lg">
+                        <div class="card-header bg-transparent border-secondary">
+                            <h5 class="text-info mb-0"><i class="fas fa-chart-bar me-2"></i>{{ current_province }}各城市房价均值</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="cityPriceChart" style="width: 100%; height: 400px;"></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Right: Listing Count Trend -->
+                <div class="col-md-6">
+                    <div class="card bg-dark border-secondary shadow-lg">
+                        <div class="card-header bg-transparent border-secondary">
+                            <h5 class="text-info mb-0"><i class="fas fa-chart-line me-2"></i>{{ current_province }}房源数量趋势</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="trendChart" style="width: 100%; height: 400px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Row: Scatter Plot -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card bg-dark border-secondary shadow-lg">
+                        <div class="card-header bg-transparent border-secondary">
+                            <h5 class="text-info mb-0"><i class="fas fa-chart-scatter me-2"></i>房价分布散点图</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="scatterChart" style="width: 100%; height: 400px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://lib.baomitu.com/echarts/5.4.3/echarts.min.js"></script>
+<script>
+    console.log("Analysis page scripts loaded.");
+    // --- 1. Map Initialization (Existing Logic) ---
+    const analysisMap = echarts.init(document.getElementById('analysisMap'), 'dark');
+    
+    // Adcode Map for China Provinces (for GeoJSON loading)
+    const provinceAdcodes = {
+        '北京市': '110000', '天津市': '120000', '河北省': '130000', '山西省': '140000', '内蒙古自治区': '150000',
+        '辽宁省': '210000', '吉林省': '220000', '黑龙江省': '230000', '上海市': '310000', '江苏省': '320000',
+        '浙江省': '330000', '安徽省': '340000', '福建省': '350000', '江西省': '360000', '山东省': '370000',
+        '河南省': '410000', '湖北省': '420000', '湖南省': '430000', '广东省': '440000', '广西壮族自治区': '450000',
+        '海南省': '460000', '重庆市': '500000', '四川省': '510000', '贵州省': '520000', '云南省': '530000',
+        '西藏自治区': '540000', '陕西省': '610000', '甘肃省': '620000', '青海省': '630000', '宁夏回族自治区': '640000',
+        '新疆维吾尔自治区': '650000', '台湾省': '710000', '香港特别行政区': '810000', '澳门特别行政区': '820000'
+    };
+
+    function loadMap(areaName) {
+        analysisMap.showLoading();
+        let adcode = provinceAdcodes[areaName];
+        
+        if (!adcode) {
+            console.error('Adcode not found for:', areaName);
+            analysisMap.hideLoading();
+            return;
+        }
+
+        const jsonUrl = `https://geo.datav.aliyun.com/areas_v3/bound/${adcode}_full.json`;
+        const mapName = areaName;
+
+        fetch(jsonUrl)
+            .then(response => response.json())
+            .then(geoJson => {
+                analysisMap.hideLoading();
+                echarts.registerMap(mapName, geoJson);
+                
+                analysisMap.setOption({
+                    backgroundColor: 'transparent',
+                    title: { 
+                        text: '', 
+                        left: 'center',
+                        textStyle: { color: '#00f6ff', fontSize: 20 }
+                    },
+                    tooltip: { trigger: 'item' },
+                    visualMap: {
+                        min: 0,
+                        max: 500,
+                        left: 'left',
+                        bottom: '20',
+                        text: ['高', '低'],
+                        calculable: true,
+                        inRange: { color: ['#0d3d86', '#00f6ff'] },
+                        textStyle: { color: '#fff' }
+                    },
+                    geo: {
+                        map: mapName,
+                        roam: true,
+                        zoom: 1.2,
+                        label: { show: true, color: '#fff' },
+                        itemStyle: {
+                            areaColor: '#0a1a3c',
+                            borderColor: '#1e5f9f',
+                            borderWidth: 1,
+                            shadowColor: 'rgba(0, 246, 255, 0.5)',
+                            shadowBlur: 10
+                        },
+                        emphasis: {
+                            itemStyle: { areaColor: '#2a4a8b' },
+                            label: { color: '#fff' }
+                        }
+                    },
+                    series: [{
+                        name: '房源数量',
+                        type: 'map',
+                        geoIndex: 0,
+                        data: generateRandomData(geoJson) // Simulate data
+                    }]
+                });
+            })
+            .catch(err => {
+                analysisMap.hideLoading();
+                console.error(err);
+                analysisMap.setOption({
+                    title: { text: '地图数据加载失败', textStyle: { color: '#fff' } }
+                });
+            });
+    }
+
+    function generateRandomData(geoJson) {
+        return geoJson.features.map(feature => {
+            return {
+                name: feature.properties.name,
+                value: Math.round(Math.random() * 500)
+            };
+        });
+    }
+
+    // Initial Load
+    const currentProvince = '{{ current_province }}';
+    loadMap(currentProvince);
+
+
+    // --- 2. City Price Bar Chart ---
+    const cityPriceChart = echarts.init(document.getElementById('cityPriceChart'), 'dark');
+    const cityAvgData = {{ city_avg_prices|safe }};
+    
+    const cityPriceOption = {
+        backgroundColor: 'transparent',
+        tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'shadow' }
+        },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: {
+            type: 'category',
+            data: cityAvgData.cities,
+            axisLabel: { interval: 0, rotate: 30, color: '#fff' },
+            axisLine: { lineStyle: { color: '#1e5f9f' } }
+        },
+        yAxis: {
+            type: 'value',
+            axisLabel: { color: '#fff' },
+            splitLine: { lineStyle: { color: '#1e5f9f', type: 'dashed', opacity: 0.3 } }
+        },
+        series: [{
+            name: '均价 (元/平)',
+            type: 'bar',
+            data: cityAvgData.prices,
+            itemStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: '#ffb300' },
+                    { offset: 1, color: '#ff6f00' }
+                ])
+            }
+        }]
+    };
+    cityPriceChart.setOption(cityPriceOption);
+
+
+    // --- 3. Trend Line Chart ---
+    const trendChart = echarts.init(document.getElementById('trendChart'), 'dark');
+    const trendData = {{ trend_data|safe }};
+    
+    const trendOption = {
+        backgroundColor: 'transparent',
+        tooltip: {
+            trigger: 'axis'
+        },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: {
+            type: 'category',
+            boundaryGap: false,
+            data: trendData.years,
+            axisLabel: { color: '#fff' },
+            axisLine: { lineStyle: { color: '#1e5f9f' } }
+        },
+        yAxis: {
+            type: 'value',
+            axisLabel: { color: '#fff' },
+            splitLine: { lineStyle: { color: '#1e5f9f', type: 'dashed', opacity: 0.3 } }
+        },
+        series: [{
+            name: '房源数量',
+            type: 'line',
+            data: trendData.counts,
+            smooth: true,
+            symbol: 'circle',
+            symbolSize: 8,
+            itemStyle: { color: '#00f6ff' },
+            areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: 'rgba(0, 246, 255, 0.5)' },
+                    { offset: 1, color: 'rgba(0, 246, 255, 0.0)' }
+                ])
+            }
+        }]
+    };
+    trendChart.setOption(trendOption);
+
+
+    // --- 4. Scatter Plot (Existing Logic) ---
+    const scatterChart = echarts.init(document.getElementById('scatterChart'), 'dark');
+    const rawScatterData = {{ scatter_data|safe }};
+    
+    // Transform data for ECharts: [total_price, unit_price, city, region, ...]
+    // x: total_price, y: unit_price
+    const scatterSeriesData = rawScatterData.map(item => {
+        return [
+            item.total_price, 
+            item.unit_price,
+            item.city,
+            item.region
+        ];
+    });
+
+    const scatterOption = {
+        backgroundColor: 'transparent',
+        tooltip: {
+            formatter: function (param) {
+                return `<b>${param.data[2]} - ${param.data[3]}</b><br/>总价: ${param.data[0]}万<br/>单价: ${param.data[1]}元/平`;
+            }
+        },
+        xAxis: { 
+            name: '总价 (万)', 
+            type: 'value',
+            scale: true,
+            axisLabel: { color: '#fff' },
+            splitLine: { lineStyle: { color: '#1e5f9f', type: 'dashed', opacity: 0.3 } },
+            nameTextStyle: { color: '#fff' }
+        },
+        yAxis: { 
+            name: '单价 (元/平)', 
+            type: 'value', 
+            scale: true,
+            axisLabel: { color: '#fff' },
+            splitLine: { lineStyle: { color: '#1e5f9f', type: 'dashed', opacity: 0.3 } },
+            nameTextStyle: { color: '#fff' }
+        },
+        series: [{
+            symbolSize: 10,
+            data: scatterSeriesData,
+            type: 'scatter',
+            itemStyle: {
+                color: 'rgba(0, 246, 255, 0.6)',
+                borderColor: '#fff',
+                borderWidth: 1
+            }
+        }]
+    };
+    scatterChart.setOption(scatterOption);
+
+    // Resize handler
+    window.addEventListener('resize', function() {
+        analysisMap.resize();
+        cityPriceChart.resize();
+        trendChart.resize();
+        scatterChart.resize();
+    });
+</script>
+{% endblock %}

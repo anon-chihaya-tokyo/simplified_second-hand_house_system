@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="padding-top: 20px;">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="panel-box">
+                <div class="panel-footer-corner-l"></div><div class="panel-footer-corner-r"></div>
+                <div class="chart-title" style="font-size: 24px; text-align: center; margin-bottom: 30px;">
+                    <i class="fa fa-calculator"></i> 智能房价预测系统
+                </div>
+                
+                <form method="POST" action="{% url 'housing:predict' %}" class="predict-form">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label>选择省份 / 直辖市</label>
+                            <select name="province" id="provinceSelect" class="form-control" required>
+                                <option value="">请选择省份</option>
+                                {% for province in provinces %}
+                                <option value="{{ province }}">{{ province }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>选择城市</label>
+                            <select name="city" id="citySelect" class="form-control" required>
+                                <option value="">请先选择省份</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>选择区域</label>
+                            <select name="region" id="regionSelect" class="form-control">
+                                <option value="">全市</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label>房屋面积 (平米)</label>
+                            <input type="number" name="size" class="form-control" step="0.01" required placeholder="例如: 88.5">
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>建筑年代</label>
+                            <input type="number" name="year" class="form-control" value="2010" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>楼层位置</label>
+                            <select name="floor" class="form-control">
+                                <option value="低楼层">低楼层</option>
+                                <option value="中楼层" selected>中楼层</option>
+                                <option value="高楼层">高楼层</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center" style="margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary btn-lg" style="width: 200px; background: #00f6ff; border: none; color: #000; font-weight: bold;">
+                            开始估价
+                        </button>
+                    </div>
+                </form>
+                
+                {% if predicted_price %}
+                <div class="result-box" style="margin-top: 40px; border-top: 1px dashed #333; padding-top: 20px; text-align: center;">
+                    <h3 style="color: #fff;">预估总价</h3>
+                    <div style="font-size: 48px; color: #ffeb3b; font-weight: bold; text-shadow: 0 0 10px rgba(255, 235, 59, 0.5);">
+                        {{ predicted_price }} <span style="font-size: 20px;">万</span>
+                    </div>
+                    
+                    <div class="details-box" style="margin-top: 20px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 5px; text-align: left;">
+                        <h5 style="border-bottom: 1px solid #444; padding-bottom: 10px;">估价详情因子:</h5>
+                        <ul style="list-style: none; padding: 0; color: #aaa;">
+                            <li><span style="color: #00f6ff;">基准单价:</span> {{ details.base_unit_price }} 元/平 (基于 {{ details.province }} {{ details.city }} {{ details.region|default:"全市" }} 数据)</li>
+                            <li><span style="color: #00f6ff;">面积:</span> {{ details.size }} 平米</li>
+                            <li><span style="color: #00f6ff;">年代修正系数:</span> {{ details.year_factor }}</li>
+                            <li><span style="color: #00f6ff;">楼层修正系数:</span> {{ details.floor_factor }}</li>
+                        </ul>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var provinceCity = {{ province_city_json|safe }};
+    var cityRegions = {{ city_regions_json|safe }};
+    var provinceSelect = document.getElementById('provinceSelect');
+    var citySelect = document.getElementById('citySelect');
+    var regionSelect = document.getElementById('regionSelect');
+
+    provinceSelect.addEventListener('change', function() {
+        var province = this.value;
+        citySelect.innerHTML = '<option value="">全市</option>';
+        regionSelect.innerHTML = '<option value="">全市</option>';
+        
+        if (province && provinceCity[province]) {
+            provinceCity[province].forEach(function(city) {
+                var option = document.createElement('option');
+                option.value = city;
+                option.textContent = city;
+                citySelect.appendChild(option);
+            });
+        }
+    });
+
+    citySelect.addEventListener('change', function() {
+        var city = this.value;
+        regionSelect.innerHTML = '<option value="">全市</option>';
+        if (city && cityRegions[city]) {
+            cityRegions[city].forEach(function(region) {
+                var option = document.createElement('option');
+                option.value = region;
+                option.textContent = region;
+                regionSelect.appendChild(option);
+            });
+        }
+    });
+</script>
+
+<style>
+    .panel-box {
+        background: rgba(10, 10, 30, 0.8);
+        border: 1px solid rgba(0, 246, 255, 0.3);
+        padding: 30px;
+        position: relative;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+    }
+    .form-control {
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid #333;
+        color: #fff;
+    }
+    .form-control:focus {
+        background: rgba(0, 0, 0, 0.7);
+        border-color: #00f6ff;
+        color: #fff;
+        box-shadow: 0 0 5px rgba(0, 246, 255, 0.5);
+    }
+    label {
+        color: #ccc;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}

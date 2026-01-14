@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        House Detail
+    </div>
+    <div class="card-body">
+        <h3 class="card-title">{{ house.title }}</h3>
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <p><strong>City:</strong> {{ house.city }}</p>
+                <p><strong>District:</strong> {{ house.region }}</p>
+                <p><strong>Community:</strong> {{ house.community }}</p>
+                <p><strong>Layout:</strong> {{ house.layout }}</p>
+                <p><strong>Size:</strong> {{ house.size }} sqm</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Total Price:</strong> <span class="text-danger h4">{{ house.total_price }} Wan</span></p>
+                <p><strong>Unit Price:</strong> {{ house.unit_price }} Yuan/sqm</p>
+                <p><strong>Direction:</strong> {{ house.direction }}</p>
+                <p><strong>Floor:</strong> {{ house.floor }}</p>
+                <p><strong>Year Built:</strong> {{ house.year_built }}</p>
+            </div>
+        </div>
+        <a href="{{ house.url }}" target="_blank" class="btn btn-primary">View Original Source</a>
+        <a href="{% url 'housing:list' %}" class="btn btn-secondary">Back to List</a>
+    </div>
+</div>
+{% endblock %}

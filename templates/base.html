@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧房源探索平台</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { 
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #050d21; /* Deep space blue */
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        /* Header Style similar to the image */
+        .header-container {
+            position: relative;
+            height: 80px;
+            background: url('https://img.alicdn.com/tfs/TB1.77CXPnD8KJjSspbXXbbHpXa-1920-100.png') no-repeat center center;
+            background-size: 100% 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .header-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #00f6ff;
+            text-shadow: 0 0 10px #00f6ff;
+            letter-spacing: 5px;
+        }
+        
+        .header-time {
+            position: absolute;
+            left: 30px;
+            top: 25px;
+            color: #00f6ff;
+            font-size: 18px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Dashboard Panels */
+        .panel-box {
+            border: 1px solid #105988;
+            background: rgba(4, 23, 64, 0.6);
+            position: relative;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 20px rgba(0, 126, 255, 0.2);
+        }
+
+        /* Cyberpunk Corners */
+        .panel-box::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 10px;
+            height: 10px;
+            border-top: 2px solid #00f6ff;
+            border-left: 2px solid #00f6ff;
+        }
+        .panel-box::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 10px;
+            height: 10px;
+            border-top: 2px solid #00f6ff;
+            border-right: 2px solid #00f6ff;
+        }
+        .panel-footer-corner-l {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 10px;
+            height: 10px;
+            border-bottom: 2px solid #00f6ff;
+            border-left: 2px solid #00f6ff;
+        }
+        .panel-footer-corner-r {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 10px;
+            height: 10px;
+            border-bottom: 2px solid #00f6ff;
+            border-right: 2px solid #00f6ff;
+        }
+
+        .chart-title {
+            color: #fff;
+            font-size: 18px;
+            border-left: 4px solid #00f6ff;
+            padding-left: 10px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, rgba(0, 246, 255, 0.2) 0%, rgba(0, 0, 0, 0) 100%);
+        }
+
+        /* Navbar tweaks */
+        .navbar-custom {
+            background-color: transparent;
+            position: absolute;
+            top: 0;
+            right: 20px;
+            z-index: 1000;
+        }
+        .nav-link {
+            color: #00f6ff !important;
+            font-size: 16px;
+            margin-left: 20px;
+        }
+        .nav-link:hover {
+            text-shadow: 0 0 5px #00f6ff;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1120;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e3a8a;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Header -->
+    <div class="header-container">
+        <div class="header-time" id="currentTime"></div>
+        <div class="header-title">智慧房源探索平台</div>
+        
+        <!-- Simple Nav -->
+        <nav class="navbar navbar-expand navbar-custom">
+            <div class="navbar-nav">
+                <a class="nav-link" href="{% url 'housing:index' %}">首页</a>
+                <a class="nav-link" href="{% url 'housing:list' %}">房源列表</a>
+                <a class="nav-link" href="{% url 'housing:analysis' %}">数据分析</a>
+                <a class="nav-link" href="{% url 'housing:predict' %}">智能估价</a>
+            </div>
+        </nav>
+    </div>
+
+    <div class="container-fluid px-4">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function updateTime() {
+            const now = new Date();
+            const options = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            document.getElementById('currentTime').innerText = now.toLocaleString('zh-CN', options);
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
